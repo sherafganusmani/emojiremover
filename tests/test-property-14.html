@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property 14: Visual Feedback Consistency Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #4ec9b0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #4ec9b0;
+            padding-bottom: 10px;
+        }
+
+        .test-section {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .test-output {
+            background: #1e1e1e;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .pass {
+            color: #4ec9b0;
+        }
+
+        .fail {
+            color: #f48771;
+        }
+
+        .warning {
+            color: #dcdcaa;
+        }
+
+        .info {
+            color: #9cdcfe;
+        }
+
+        button {
+            background: #0e639c;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background: #1177bb;
+        }
+
+        button:active {
+            background: #0d47a1;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .status.pass {
+            background: #1e4620;
+            color: #4ec9b0;
+            border: 1px solid #4ec9b0;
+        }
+
+        .status.fail {
+            background: #4a1f1f;
+            color: #f48771;
+            border: 1px solid #f48771;
+        }
+
+        .feedback-demo {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .feedback-demo h3 {
+            color: #4ec9b0;
+            margin-bottom: 10px;
+        }
+
+        .demo-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .demo-buttons button {
+            margin: 0;
+        }
+
+        #feedback {
+            padding: 10px 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        #feedback.show {
+            display: block;
+        }
+
+        #feedback.success {
+            background: #1e4620;
+            color: #4ec9b0;
+            border: 1px solid #4ec9b0;
+        }
+
+        #feedback.error {
+            background: #4a1f1f;
+            color: #f48771;
+            border: 1px solid #f48771;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .instructions {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #9cdcfe;
+        }
+
+        .instructions h3 {
+            color: #4ec9b0;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Property 14: Visual Feedback Consistency Test</h1>
+
+        <div class="instructions">
+            <h3>Test Instructions</h3>
+            <ol>
+                <li>Click "Run Synchronous Tests" to test feedback display behavior</li>
+                <li>Click "Run Auto-Hide Test" to test feedback auto-hide after 3 seconds</li>
+                <li>Use the demo buttons to manually test feedback display</li>
+                <li>Check the test output below for results</li>
+            </ol>
+        </div>
+
+        <div class="test-section">
+            <h2>Test Controls</h2>
+            <button onclick="runSyncTests()">Run Synchronous Tests</button>
+            <button onclick="runAsyncTests()">Run Auto-Hide Test</button>
+            <button onclick="clearOutput()">Clear Output</button>
+        </div>
+
+        <div class="feedback-demo">
+            <h3>Manual Feedback Demo</h3>
+            <p>Use these buttons to manually test feedback display:</p>
+            <div class="demo-buttons">
+                <button onclick="showFeedback('Text cleaned successfully!', 'success')">Show Success</button>
+                <button onclick="showFeedback('Please enter some text to clean', 'error')">Show Error</button>
+                <button onclick="showFeedback('Copied to clipboard!', 'success')">Show Copy Success</button>
+                <button onclick="showFeedback('Copy failed. Please select and copy manually.', 'error')">Show Copy Error</button>
+                <button onclick="showFeedback('History cleared', 'success')">Show Clear Success</button>
+            </div>
+            <div id="feedback" class="feedback" role="alert" aria-live="polite"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test Output</h2>
+            <div id="testOutput" class="test-output">
+                <span class="info">Test output will appear here...</span>
+            </div>
+            <div id="testStatus" class="status" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Include the application code -->
+    <script src="../src/app.js"></script>
+
+    <!-- Include the property test -->
+    <script src="test-property-14.js"></script>
+
+    <script>
+        const outputElement = document.getElementById('testOutput');
+        const statusElement = document.getElementById('testStatus');
+
+        // Capture console output
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        function captureOutput(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = type;
+            line.textContent = message;
+            outputElement.appendChild(line);
+            outputElement.scrollTop = outputElement.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+            ).join(' ');
+            captureOutput(message, 'info');
+            originalLog.apply(console, args);
+        };
+
+        console.error = function(...args) {
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+            ).join(' ');
+            captureOutput(message, 'fail');
+            originalError.apply(console, args);
+        };
+
+        console.warn = function(...args) {
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+            ).join(' ');
+            captureOutput(message, 'warning');
+            originalWarn.apply(console, args);
+        };
+
+        function clearOutput() {
+            outputElement.innerHTML = '';
+            statusElement.style.display = 'none';
+        }
+
+        function runSyncTests() {
+            clearOutput();
+            captureOutput('Starting synchronous tests...', 'info');
+            captureOutput('', 'info');
+
+            try {
+                const result = testProperty14VisualFeedbackConsistency();
+                
+                captureOutput('', 'info');
+                if (result.success) {
+                    statusElement.className = 'status pass';
+                    statusElement.textContent = '✓ PASS: All synchronous tests passed';
+                } else {
+                    statusElement.className = 'status fail';
+                    statusElement.textContent = '✗ FAIL: Some tests failed';
+                }
+                statusElement.style.display = 'block';
+            } catch (e) {
+                captureOutput(`Error running tests: ${e.message}`, 'fail');
+                statusElement.className = 'status fail';
+                statusElement.textContent = '✗ FAIL: Exception thrown';
+                statusElement.style.display = 'block';
+            }
+        }
+
+        async function runAsyncTests() {
+            clearOutput();
+            captureOutput('Starting auto-hide test...', 'info');
+            captureOutput('This test will take approximately 3 seconds.', 'warning');
+            captureOutput('', 'info');
+
+            try {
+                const result = await testProperty14FeedbackAutoHide();
+                
+                captureOutput('', 'info');
+                if (result.success) {
+                    statusElement.className = 'status pass';
+                    statusElement.textContent = '✓ PASS: Auto-hide test passed';
+                } else {
+                    statusElement.className = 'status fail';
+                    statusElement.textContent = '✗ FAIL: Auto-hide test failed';
+                }
+                statusElement.style.display = 'block';
+            } catch (e) {
+                captureOutput(`Error running tests: ${e.message}`, 'fail');
+                statusElement.className = 'status fail';
+                statusElement.textContent = '✗ FAIL: Exception thrown';
+                statusElement.style.display = 'block';
+            }
+        }
+
+        // Show initial message
+        captureOutput('Property 14: Visual Feedback Consistency Test', 'info');
+        captureOutput('Ready to run tests. Click a button above to start.', 'info');
+    </script>
+</body>
+</html>

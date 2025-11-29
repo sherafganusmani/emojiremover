@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emoji Text Cleaner - Property-Based Tests</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 {
+            color: #4ec9b0;
+            margin-bottom: 20px;
+        }
+
+        #output {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 600px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .pass {
+            color: #4ec9b0;
+        }
+
+        .fail {
+            color: #f48771;
+        }
+
+        .summary {
+            margin-top: 20px;
+            padding: 10px;
+            border-top: 1px solid #3e3e42;
+            color: #ce9178;
+        }
+    </style>
+</head>
+<body>
+    <h1>Emoji Text Cleaner - Property-Based Tests</h1>
+    <div id="output"></div>
+
+    <!-- Load the core functions -->
+    <script src="../src/app.js"></script>
+    <!-- Load the property tests -->
+    <script src="property-tests.js"></script>
+
+    <script>
+        // Override console.log and console.error to capture output
+        const outputDiv = document.getElementById('output');
+        let output = '';
+
+        const originalLog = console.log;
+        const originalError = console.error;
+
+        console.log = function(...args) {
+            const message = args.join(' ');
+            output += message + '\n';
+            outputDiv.textContent = output;
+            originalLog.apply(console, args);
+        };
+
+        console.error = function(...args) {
+            const message = args.join(' ');
+            output += message + '\n';
+            outputDiv.textContent = output;
+            originalError.apply(console, args);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property 8: Clipboard Copy Accuracy Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .test-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .test-info {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .test-info h3 {
+            margin-top: 0;
+            color: #667eea;
+        }
+
+        .test-info p {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .results.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .results.failure {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .results.running {
+            background: #cfe2ff;
+            color: #084298;
+            border: 1px solid #b6d4fe;
+        }
+
+        .status {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .status.pass {
+            color: #155724;
+        }
+
+        .status.fail {
+            color: #721c24;
+        }
+
+        .status.running {
+            color: #084298;
+        }
+
+        .summary {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+        }
+
+        .summary-item {
+            margin: 5px 0;
+        }
+
+        .summary-item strong {
+            display: inline-block;
+            width: 100px;
+        }
+
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <h1>Property 8: Clipboard Copy Accuracy Test</h1>
+
+    <div class="test-container">
+        <div class="test-info">
+            <h3>Property 8: Clipboard copy accuracy</h3>
+            <p><strong>Feature:</strong> emoji-text-cleaner</p>
+            <p><strong>Description:</strong> For any cleaned text, after copying to clipboard, the clipboard contents should exactly match the cleaned text.</p>
+            <p><strong>Validates:</strong> Requirements 3.1</p>
+        </div>
+
+        <div class="note">
+            <strong>Note:</strong> This test requires the Clipboard API to be available in your browser. 
+            The test will attempt to write to and read from the system clipboard. 
+            Your browser may prompt for permission to access the clipboard.
+        </div>
+
+        <button id="runBtn" onclick="runTest()">Run Property 8 Test (100 iterations)</button>
+
+        <div id="results" class="results" style="display: none;"></div>
+    </div>
+
+    <script src="../src/app.js"></script>
+    <script src="run-property-test-8.js"></script>
+    <script>
+        async function runTest() {
+            const resultsDiv = document.getElementById('results');
+            const runBtn = document.getElementById('runBtn');
+
+            // Disable button during test
+            runBtn.disabled = true;
+
+            // Show running status
+            resultsDiv.className = 'results running';
+            resultsDiv.style.display = 'block';
+            resultsDiv.innerHTML = '<div class="status running">Running Property 8 test...</div>';
+
+            try {
+                // Run the test
+                const result = await testProperty8();
+
+                // Display results
+                let output = '';
+                
+                if (result.success) {
+                    resultsDiv.className = 'results success';
+                    output += '<div class="status pass">✓ PASSED</div>\n';
+                } else {
+                    resultsDiv.className = 'results failure';
+                    output += '<div class="status fail">✗ FAILED</div>\n';
+                }
+
+                output += '\n<div class="summary">';
+                output += `<div class="summary-item"><strong>Iterations:</strong> ${result.iterations}</div>`;
+                output += `<div class="summary-item"><strong>Passed:</strong> ${result.passed}</div>`;
+                output += `<div class="summary-item"><strong>Failed:</strong> ${result.failed}</div>`;
+                
+                if (result.message) {
+                    output += `<div class="summary-item"><strong>Message:</strong> ${result.message}</div>`;
+                }
+                output += '</div>';
+
+                if (result.failedExamples && result.failedExamples.length > 0) {
+                    output += '\n\nFailed Examples:\n';
+                    result.failedExamples.forEach((example, index) => {
+                        output += `\n[${index + 1}] Iteration ${example.iteration}:\n`;
+                        output += `    Error: ${example.error}\n`;
+                        if (example.expected) {
+                            output += `    Expected: ${JSON.stringify(example.expected)}\n`;
+                            output += `    Got: ${JSON.stringify(example.actual)}\n`;
+                        }
+                    });
+                }
+
+                resultsDiv.textContent = output;
+
+            } catch (error) {
+                resultsDiv.className = 'results failure';
+                resultsDiv.textContent = `<div class="status fail">✗ ERROR</div>\n\nTest execution failed:\n${error.message}\n\n${error.stack}`;
+            } finally {
+                // Re-enable button
+                runBtn.disabled = false;
+            }
+        }
+
+        // Check if Clipboard API is available on page load
+        window.addEventListener('load', () => {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) {
+                const resultsDiv = document.getElementById('results');
+                resultsDiv.className = 'results failure';
+                resultsDiv.style.display = 'block';
+                resultsDiv.innerHTML = `
+                    <div class="status fail">⚠ Clipboard API Not Available</div>
+                    <p>Your browser does not support the Clipboard API.</p>
+                    <p>This test requires a modern browser with Clipboard API support.</p>
+                    <p>Supported browsers: Chrome 63+, Firefox 53+, Safari 13.1+, Edge 79+</p>
+                `;
+                document.getElementById('runBtn').disabled = true;
+            }
+        });
+    </script>
+</body>
+</html>

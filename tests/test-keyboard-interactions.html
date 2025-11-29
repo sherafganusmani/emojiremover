@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyboard Interaction Tests</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border-left: 4px solid #ccc;
+        }
+        .test-container.pass {
+            border-left-color: #4CAF50;
+            background: #f1f8f4;
+        }
+        .test-container.fail {
+            border-left-color: #f44336;
+            background: #fef1f0;
+        }
+        .test-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .test-result {
+            font-size: 12px;
+            color: #666;
+        }
+        .summary {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .summary.all-pass {
+            background: #f1f8f4;
+            color: #4CAF50;
+        }
+        .summary.has-fail {
+            background: #fef1f0;
+            color: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <h1>Keyboard Interaction Tests</h1>
+    <div id="test-results"></div>
+    <div id="summary" class="summary"></div>
+
+    <!-- Include the main app -->
+    <script src="../src/app.js"></script>
+    
+    <script>
+        // Test runner for keyboard interactions
+        const KeyboardTestRunner = {
+            tests: [],
+            passed: 0,
+            failed: 0,
+            resultsContainer: document.getElementById('test-results'),
+            summaryContainer: document.getElementById('summary'),
+
+            test(name, fn) {
+                this.tests.push({ name, fn });
+            },
+
+            assert(condition, message) {
+                if (!condition) {
+                    throw new Error(message || 'Assertion failed');
+                }
+            },
+
+            assertEqual(actual, expected, message) {
+                if (actual !== expected) {
+                    throw new Error(message || `Expected "${expected}", got "${actual}"`);
+                }
+            },
+
+            addResult(name, passed, error) {
+                const div = document.createElement('div');
+                div.className = `test-container ${passed ? 'pass' : 'fail'}`;
+                
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'test-name';
+                nameDiv.textContent = (passed ? '✓ ' : '✗ ') + name;
+                div.appendChild(nameDiv);
+                
+                if (error) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'test-result';
+                    errorDiv.textContent = error;
+                    div.appendChild(errorDiv);
+                }
+                
+                this.resultsContainer.appendChild(div);
+            },
+
+            async run() {
+                console.log('Running keyboard interaction tests...\n');
+                
+                for (const test of this.tests) {
+                    try {
+                        await test.fn();
+                        this.passed++;
+                        this.addResult(test.name, true);
+                        console.log(`✓ ${test.name}`);
+                    } catch (error) {
+                        this.failed++;
+                        this.addResult(test.name, false, error.message);
+                        console.error(`✗ ${test.name}`);
+                        console.error(`  ${error.message}\n`);
+                    }
+                }
+
+                this.showSummary();
+            },
+
+            showSummary() {
+                const total = this.passed + this.failed;
+                const summaryText = `${this.passed}/${total} tests passed`;
+                this.summaryContainer.textContent = summaryText;
+                this.summaryContainer.className = `summary ${this.failed === 0 ? 'all-pass' : 'has-fail'}`;
+                console.log(`\n${summaryText}`);
+            }
+        };
+
+        // ============ Keyboard Interaction Tests ============
+
+        KeyboardTestRunner.test('Enter key triggers clean in textarea', async () => {
+            // Setup
+            const input = document.getElementById('input');
+            const output = document.getElementById('output');
+            
+            if (!input || !output) {
+                throw new Error('Required DOM elements not found');
+            }
+            
+            // Clear previous state
+            input.value = '';
+            output.textContent = '';
+            
+            // Set input text
+            input.value = 'Hello 😀 World';
+            
+            // Create and dispatch Enter key event with Ctrl modifier
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                code: 'Enter',
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true
+            });
+            
+            // Dispatch event
+            input.dispatchEvent(event);
+            
+            // Wait for async operations
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            // Verify output was updated
+            KeyboardTestRunner.assert(output.textContent !== '', 'Output should be populated after Enter key');
+            KeyboardTestRunner.assertEqual(output.textContent, 'Hello  World', 'Output should contain cleaned text');
+        });
+
+        KeyboardTestRunner.test('Tab key navigates through form elements', async () => {
+            // Get all focusable elements
+            const input = document.getElementById('input');
+            const cleanBtn = document.getElementById('cleanBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!input || !cleanBtn || !copyBtn || !clearHistoryBtn) {
+                throw new Error('Required DOM elements not found');
+            }
+            
+            // Verify all elements are focusable
+            KeyboardTestRunner.assert(input.tabIndex >= -1, 'Input should be focusable');
+            KeyboardTestRunner.assert(cleanBtn.tabIndex >= -1, 'Clean button should be focusable');
+            KeyboardTestRunner.assert(copyBtn.tabIndex >= -1, 'Copy button should be focusable');
+            KeyboardTestRunner.assert(clearHistoryBtn.tabIndex >= -1, 'Clear history button should be focusable');
+        });
+
+        KeyboardTestRunner.test('Escape key clears feedback message', async () => {
+            // Setup
+            const feedback = document.getElementById('feedback');
+            
+            if (!feedback) {
+                throw new Error('Feedback element not found');
+            }
+            
+            // Show feedback
+            showFeedback('Test message', 'success');
+            KeyboardTestRunner.assert(feedback.classList.contains('show'), 'Feedback should be visible');
+            
+            // Create and dispatch Escape key event
+            const escapeEvent = new KeyboardEvent('keydown', {
+                key: 'Escape',
+                code: 'Escape',
+                bubbles: true,
+                cancelable: true
+            });
+            
+            // Dispatch event
+            document.dispatchEvent(escapeEvent);
+            
+            // Wait for async operations
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            KeyboardTestRunner.assert(!feedback.classList.contains('show'), 'Feedback should be hidden after Escape key');
+        });
+
+        KeyboardTestRunner.test('Ctrl+Shift+H clears history', async () => {
+            // Setup
+            localStorage.clear();
+            saveHistory('Test entry');
+            
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            if (!clearHistoryBtn) {
+                throw new Error('Clear history button not found');
+            }
+            
+            // Mock confirm to return true
+            const originalConfirm = window.confirm;
+            window.confirm = () => true;
+            
+            // Create and dispatch Ctrl+Shift+H key event
+            const event = new KeyboardEvent('keydown', {
+                key: 'H',
+                code: 'KeyH',
+                ctrlKey: true,
+                shiftKey: true,
+                bubbles: true,
+                cancelable: true
+            });
+            
+            // Dispatch event
+            document.dispatchEvent(event);
+            
+            // Restore confirm
+            window.confirm = originalConfirm;
+            
+            // Wait for async operations
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            const history = loadHistory();
+            KeyboardTestRunner.assert(history.length === 0, 'History should be cleared after Ctrl+Shift+H');
+        });
+
+        KeyboardTestRunner.test('Tab order is logical and accessible', async () => {
+            // Verify tab order follows logical flow
+            const input = document.getElementById('input');
+            const cleanBtn = document.getElementById('cleanBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!input || !cleanBtn || !copyBtn || !clearHistoryBtn) {
+                throw new Error('Required DOM elements not found');
+            }
+            
+            // All interactive elements should have tabindex >= -1 (focusable)
+            KeyboardTestRunner.assert(input.tabIndex >= -1, 'Input should be in tab order');
+            KeyboardTestRunner.assert(cleanBtn.tabIndex >= -1, 'Clean button should be in tab order');
+            KeyboardTestRunner.assert(copyBtn.tabIndex >= -1, 'Copy button should be in tab order');
+            KeyboardTestRunner.assert(clearHistoryBtn.tabIndex >= -1, 'Clear history button should be in tab order');
+            
+            // Verify they are not hidden
+            KeyboardTestRunner.assert(input.offsetParent !== null, 'Input should be visible');
+            KeyboardTestRunner.assert(cleanBtn.offsetParent !== null, 'Clean button should be visible');
+            KeyboardTestRunner.assert(copyBtn.offsetParent !== null, 'Copy button should be visible');
+            KeyboardTestRunner.assert(clearHistoryBtn.offsetParent !== null, 'Clear history button should be visible');
+        });
+
+        KeyboardTestRunner.test('Ctrl+Enter in textarea triggers clean', async () => {
+            // Setup
+            const input = document.getElementById('input');
+            const output = document.getElementById('output');
+            
+            if (!input || !output) {
+                throw new Error('Required DOM elements not found');
+            }
+            
+            // Clear previous state
+            input.value = '';
+            output.textContent = '';
+            
+            // Set input text
+            input.value = 'Test 🎉 Text';
+            
+            // Create Ctrl+Enter event
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                code: 'Enter',
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true
+            });
+            
+            // Dispatch event
+            input.dispatchEvent(event);
+            
+            // Wait for async operations
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            KeyboardTestRunner.assert(output.textContent === 'Test  Text', 'Ctrl+Enter should clean text');
+        });
+
+        KeyboardTestRunner.test('Regular Enter key in textarea does not trigger clean', async () => {
+            // Setup
+            const input = document.getElementById('input');
+            const output = document.getElementById('output');
+            
+            if (!input || !output) {
+                throw new Error('Required DOM elements not found');
+            }
+            
+            // Clear previous state
+            input.value = '';
+            output.textContent = '';
+            
+            // Set input text
+            input.value = 'Line 1\nLine 2';
+            
+            // Create regular Enter event (without Ctrl)
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                code: 'Enter',
+                ctrlKey: false,
+                bubbles: true,
+                cancelable: true
+            });
+            
+            // Dispatch event
+            input.dispatchEvent(event);
+            
+            // Wait for async operations
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            // Output should remain empty (Enter key alone doesn't trigger clean)
+            KeyboardTestRunner.assert(output.textContent === '', 'Regular Enter key should not trigger clean');
+        });
+
+        KeyboardTestRunner.test('Escape key in textarea clears feedback', async () => {
+            // Setup
+            const input = document.getElementById('input');
+            const feedback = document.getElementById('feedback');
+            
+            if (!input || !feedback) {
+                throw new Error('Required DOM elements not found');
+            }
+            
+            // Show feedback
+            showFeedback('Test error', 'error');
+            KeyboardTestRunner.assert(feedback.classList.contains('show'), 'Feedback should be visible');
+            
+            // Create Escape key event
+            const event = new KeyboardEvent('keydown', {
+                key: 'Escape',
+                code: 'Escape',
+                bubbles: true,
+                cancelable: true
+            });
+            
+            // Dispatch event from input
+            input.dispatchEvent(event);
+            
+            // Wait for async operations
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            KeyboardTestRunner.assert(!feedback.classList.contains('show'), 'Feedback should be hidden after Escape');
+        });
+
+        KeyboardTestRunner.test('All buttons are keyboard accessible', async () => {
+            // Verify all buttons can receive focus and have proper attributes
+            const cleanBtn = document.getElementById('cleanBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!cleanBtn || !copyBtn || !clearHistoryBtn) {
+                throw new Error('Required button elements not found');
+            }
+            
+            // Check that buttons have aria-labels or titles
+            KeyboardTestRunner.assert(
+                cleanBtn.getAttribute('aria-label') || cleanBtn.getAttribute('title'),
+                'Clean button should have aria-label or title'
+            );
+            
+            KeyboardTestRunner.assert(
+                copyBtn.getAttribute('aria-label') || copyBtn.getAttribute('title'),
+                'Copy button should have aria-label or title'
+            );
+            
+            KeyboardTestRunner.assert(
+                clearHistoryBtn.getAttribute('aria-label') || clearHistoryBtn.getAttribute('title'),
+                'Clear history button should have aria-label or title'
+            );
+        });
+
+        // Run tests when page loads
+        window.addEventListener('load', () => {
+            KeyboardTestRunner.run();
+        });
+    </script>
+</body>
+</html>

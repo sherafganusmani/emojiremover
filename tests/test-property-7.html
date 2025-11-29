@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property 7 Test - History Chronological Ordering</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-result {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .passed {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .failed {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        pre {
+            background-color: #fff;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Property 7: History Chronological Ordering Test</h1>
+    <div id="results"></div>
+
+    <script src="../src/app.js"></script>
+    <script src="property-tests.js"></script>
+    <script>
+        // Run only Property 7 test
+        const resultsDiv = document.getElementById('results');
+        
+        const property7Test = PropertyTestRunner.tests.find(t => t.name.includes('Property 7'));
+        
+        if (property7Test) {
+            try {
+                const result = property7Test.property();
+                
+                if (result.success) {
+                    resultsDiv.innerHTML = `
+                        <div class="test-result passed">
+                            <h2>✓ PASSED</h2>
+                            <p><strong>${property7Test.name}</strong></p>
+                            <p>Ran ${result.iterations} iterations successfully</p>
+                        </div>
+                    `;
+                    console.log('Property 7 test PASSED');
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="test-result failed">
+                            <h2>✗ FAILED</h2>
+                            <p><strong>${property7Test.name}</strong></p>
+                            <p><strong>Error:</strong> ${result.error}</p>
+                            <p><strong>Counterexample:</strong></p>
+                            <pre>${JSON.stringify(result.counterexample, null, 2)}</pre>
+                            <p>Failed after ${result.iterations} successful iterations</p>
+                        </div>
+                    `;
+                    console.error('Property 7 test FAILED');
+                    console.error('Counterexample:', result.counterexample);
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="test-result failed">
+                        <h2>✗ ERROR</h2>
+                        <p><strong>${property7Test.name}</strong></p>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <pre>${error.stack}</pre>
+                    </div>
+                `;
+                console.error('Property 7 test ERROR:', error);
+            }
+        } else {
+            resultsDiv.innerHTML = `
+                <div class="test-result failed">
+                    <h2>✗ ERROR</h2>
+                    <p>Property 7 test not found in PropertyTestRunner</p>
+                </div>
+            `;
+            console.error('Property 7 test not found');
+        }
+    </script>
+</body>
+</html>

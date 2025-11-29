@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storage Error Handling Tests</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 {
+            color: #4ec9b0;
+            margin-bottom: 20px;
+        }
+
+        #output {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 600px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .pass {
+            color: #4ec9b0;
+        }
+
+        .fail {
+            color: #f48771;
+        }
+
+        .summary {
+            margin-top: 20px;
+            padding: 10px;
+            border-top: 1px solid #3e3e42;
+            color: #ce9178;
+        }
+    </style>
+</head>
+<body>
+    <h1>Storage Error Handling Tests</h1>
+    <div id="output"></div>
+
+    <!-- Load the core functions -->
+    <script src="../src/app.js"></script>
+
+    <script>
+        // Test runner
+        const TestRunner = {
+            tests: [],
+            passed: 0,
+            failed: 0,
+
+            test(name, fn) {
+                this.tests.push({ name, fn });
+            },
+
+            assert(condition, message) {
+                if (!condition) {
+                    throw new Error(message || 'Assertion failed');
+                }
+            },
+
+            assertEqual(actual, expected, message) {
+                if (actual !== expected) {
+                    throw new Error(message || `Expected ${expected}, got ${actual}`);
+                }
+            },
+
+            run() {
+                console.log('Running Storage Error Handling Tests...\n');
+                this.tests.forEach(test => {
+                    try {
+                        test.fn();
+                        this.passed++;
+                        console.log(`✓ ${test.name}`);
+                    } catch (error) {
+                        this.failed++;
+                        console.error(`✗ ${test.name}`);
+                        console.error(`  ${error.message}\n`);
+                    }
+                });
+
+                console.log(`\n${this.passed} passed, ${this.failed} failed`);
+                return this.failed === 0;
+            }
+        };
+
+        // ============ Storage Error Handling Tests ============
+
+        TestRunner.test('saveHistory: handles QuotaExceededError gracefully', () => {
+            localStorage.clear();
+            
+            // Mock localStorage to throw QuotaExceededError
+            const originalSetItem = localStorage.setItem;
+            let callCount = 0;
+            localStorage.setItem = function(key, value) {
+                callCount++;
+                if (callCount > 1) {
+                    const error = new Error('QuotaExceededError');
+                    error.name = 'QuotaExceededError';
+                    error.code = 22;
+                    throw error;
+                }
+                originalSetItem.call(this, key, value);
+            };
+            
+            // First save should succeed
+            const result1 = saveHistory('First');
+            TestRunner.assert(result1 === true, 'First save should succeed');
+            
+            // Second save should fail gracefully
+            const result2 = saveHistory('Second');
+            TestRunner.assert(result2 === false, 'Should return false on QuotaExceededError');
+            
+            // Restore original setItem
+            localStorage.setItem = originalSetItem;
+        });
+
+        TestRunner.test('saveHistory: handles generic storage errors gracefully', () => {
+            localStorage.clear();
+            
+            // Mock localStorage.setItem to throw a generic error
+            const originalSetItem = localStorage.setItem;
+            localStorage.setItem = function(key, value) {
+                throw new Error('Storage operation failed');
+            };
+            
+            // Should handle error gracefully
+            const result = saveHistory('Test');
+            TestRunner.assert(result === false, 'Should return false when setItem throws error');
+            
+            // Restore original setItem
+            localStorage.setItem = originalSetItem;
+        });
+
+        TestRunner.test('loadHistory: handles corrupted JSON data gracefully', () => {
+            localStorage.clear();
+            
+            // Store corrupted JSON
+            localStorage.setItem('emoji_cleaner_history', 'invalid json {]');
+            
+            // Should return empty array for corrupted data
+            const result = loadHistory();
+            TestRunner.assert(Array.isArray(result), 'Should return an array');
+            TestRunner.assert(result.length === 0, 'Should return empty array for corrupted data');
+        });
+
+        TestRunner.test('loadHistory: filters out entries with missing required fields', () => {
+            localStorage.clear();
+            
+            // Create history with some invalid entries
+            const invalidHistory = [
+                { text: 'Valid 1', timestamp: 123456 },
+                { text: 'Missing timestamp' },  // Missing timestamp
+                { timestamp: 789012 },  // Missing text
+                { text: 'Valid 2', timestamp: 345678 },
+                { text: 'Invalid type', timestamp: 'not a number' }  // Invalid timestamp type
+            ];
+            
+            localStorage.setItem('emoji_cleaner_history', JSON.stringify(invalidHistory));
+            
+            const result = loadHistory();
+            TestRunner.assert(result.length === 2, 'Should filter out invalid entries');
+            TestRunner.assert(result[0].text === 'Valid 1', 'Should keep first valid entry');
+            TestRunner.assert(result[1].text === 'Valid 2', 'Should keep second valid entry');
+        });
+
+        TestRunner.test('loadHistory: handles getItem errors gracefully', () => {
+            localStorage.clear();
+            
+            // Mock localStorage.getItem to throw an error
+            const originalGetItem = localStorage.getItem;
+            localStorage.getItem = function(key) {
+                throw new Error('Storage operation failed');
+            };
+            
+            // Should return empty array when getItem throws error
+            const result = loadHistory();
+            TestRunner.assert(Array.isArray(result), 'Should return an array');
+            TestRunner.assert(result.length === 0, 'Should return empty array when getItem throws error');
+            
+            // Restore original getItem
+            localStorage.getItem = originalGetItem;
+        });
+
+        TestRunner.test('clearHistory: handles removeItem errors gracefully', () => {
+            localStorage.clear();
+            
+            // First save something
+            saveHistory('Test');
+            
+            // Mock localStorage.removeItem to throw an error
+            const originalRemoveItem = localStorage.removeItem;
+            localStorage.removeItem = function(key) {
+                throw new Error('Storage operation failed');
+            };
+            
+            // Should handle error gracefully
+            const result = clearHistory();
+            TestRunner.assert(result === false, 'Should return false when removeItem throws error');
+            
+            // Restore original removeItem
+            localStorage.removeItem = originalRemoveItem;
+        });
+
+        TestRunner.test('saveHistory: stores only text and timestamp (no user data)', () => {
+            localStorage.clear();
+            
+            const testText = 'Test content';
+            saveHistory(testText);
+            
+            const stored = localStorage.getItem('emoji_cleaner_history');
+            const history = JSON.parse(stored);
+            const entry = history[0];
+            
+            // Check that entry only has text and timestamp
+            const keys = Object.keys(entry);
+            TestRunner.assert(keys.length === 2, 'Entry should have exactly 2 fields');
+            TestRunner.assert(keys.includes('text'), 'Entry should have text field');
+            TestRunner.assert(keys.includes('timestamp'), 'Entry should have timestamp field');
+        });
+
+        // Run tests when page loads
+        window.addEventListener('load', () => {
+            TestRunner.run();
+        });
+    </script>
+
+    <!-- Override console to display in page -->
+    <script>
+        const outputDiv = document.getElementById('output');
+        let output = '';
+
+        const originalLog = console.log;
+        const originalError = console.error;
+
+        console.log = function(...args) {
+            const message = args.join(' ');
+            output += message + '\n';
+            outputDiv.textContent = output;
+            originalLog.apply(console, args);
+        };
+
+        console.error = function(...args) {
+            const message = args.join(' ');
+            output += message + '\n';
+            outputDiv.textContent = output;
+            originalError.apply(console, args);
+        };
+    </script>
+</body>
+</html>

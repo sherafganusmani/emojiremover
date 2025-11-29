@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property 1 Test - Unicode Emoji Removal Completeness</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        .test-result {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid;
+        }
+        .test-result.pass {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        .test-result.fail {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        .test-result.running {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+        .details {
+            margin-top: 10px;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Property 1: Unicode Emoji Removal Completeness</h1>
+        <p>This test verifies that cleanText() removes all Unicode emojis from input text.</p>
+        
+        <button onclick="runTest()">Run Test</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script src="../src/app.js"></script>
+    <script>
+        /**
+         * Generator for Unicode emojis from various ranges
+         */
+        function generateUnicodeEmoji() {
+            const emojiRanges = [
+                { start: 0x1F600, end: 0x1F64F },  // Emoticons
+                { start: 0x1F300, end: 0x1F5FF },  // Miscellaneous Symbols and Pictographs
+                { start: 0x1F680, end: 0x1F6FF },  // Transport and Map Symbols
+                { start: 0x1F900, end: 0x1F9FF },  // Supplemental Symbols and Pictographs
+                { start: 0x1F1E0, end: 0x1F1FF },  // Flags (Regional Indicator Symbols)
+                { start: 0x2600, end: 0x26FF },    // Miscellaneous Symbols
+                { start: 0x2700, end: 0x27BF }     // Dingbats
+            ];
+
+            const range = emojiRanges[Math.floor(Math.random() * emojiRanges.length)];
+            const codePoint = range.start + Math.floor(Math.random() * (range.end - range.start + 1));
+            return String.fromCodePoint(codePoint);
+        }
+
+        /**
+         * Generator for text with Unicode emojis mixed in
+         */
+        function generateTextWithUnicodeEmojis() {
+            const safeChars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?;:\'"()-[]{}';
+            const textLength = Math.floor(Math.random() * 50) + 5;
+            const emojiCount = Math.floor(Math.random() * 10) + 1;
+            
+            let result = '';
+            
+            for (let i = 0; i < textLength; i++) {
+                result += safeChars.charAt(Math.floor(Math.random() * safeChars.length));
+            }
+            
+            for (let i = 0; i < emojiCount; i++) {
+                const position = Math.floor(Math.random() * (result.length + 1));
+                const emoji = generateUnicodeEmoji();
+                result = result.slice(0, position) + emoji + result.slice(position);
+            }
+            
+            return result;
+        }
+
+        /**
+         * Property 1: Unicode emoji removal completeness
+         * For any text containing Unicode emojis, after cleaning, the output should 
+         * contain zero Unicode emoji characters.
+         */
+        function testProperty1() {
+            const iterations = 100;
+            let successCount = 0;
+            let counterexample = null;
+            let error = null;
+
+            for (let i = 0; i < iterations; i++) {
+                try {
+                    const input = generateTextWithUnicodeEmojis();
+                    const output = cleanText(input);
+
+                    const emojiRanges = [
+                        /[\u1F600-\u1F64F]/g,
+                        /[\u1F300-\u1F5FF]/g,
+                        /[\u1F680-\u1F6FF]/g,
+                        /[\u1F900-\u1F9FF]/g,
+                        /[\u1F1E0-\u1F1FF]/g,
+                        /[\u2600-\u26FF]/g,
+                        /[\u2700-\u27BF]/g
+                    ];
+
+                    for (const range of emojiRanges) {
+                        const matches = output.match(range);
+                        if (matches && matches.length > 0) {
+                            counterexample = {
+                                input: input,
+                                output: output,
+                                foundEmojis: matches,
+                                iteration: i
+                            };
+                            error = `Expected output to contain no Unicode emojis, but found: ${matches.join(', ')}`;
+                            return {
+                                success: false,
+                                counterexample: counterexample,
+                                error: error,
+                                iterations: successCount
+                            };
+                        }
+                    }
+
+                    successCount++;
+                } catch (e) {
+                    counterexample = { iteration: i };
+                    error = e.message;
+                    return {
+                        success: false,
+                        counterexample: counterexample,
+                        error: error,
+                        iterations: successCount
+                    };
+                }
+            }
+
+            return {
+                success: true,
+                iterations: successCount
+            };
+        }
+
+        function runTest() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="test-result running">Running test...</div>';
+            
+            // Run test asynchronously to allow UI update
+            setTimeout(() => {
+                const result = testProperty1();
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="test-result pass">
+                            <strong>✓ PASSED</strong>
+                            <div class="details">Ran ${result.iterations} iterations successfully</div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="test-result fail">
+                            <strong>✗ FAILED</strong>
+                            <div class="details">
+Error: ${result.error}
+
+Counterexample:
+${JSON.stringify(result.counterexample, null, 2)}
+
+Iterations completed: ${result.iterations}
+                            </div>
+                        </div>
+                    `;
+                }
+            }, 100);
+        }
+
+        // Auto-run test on page load
+        window.addEventListener('load', runTest);
+    </script>
+</body>
+</html>

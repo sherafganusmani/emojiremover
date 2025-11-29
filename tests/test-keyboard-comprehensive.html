@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Keyboard Interaction Tests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .test-section h2 {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .test-item {
+            padding: 10px;
+            margin: 8px 0;
+            border-left: 4px solid #ccc;
+            border-radius: 2px;
+        }
+        
+        .test-item.pass {
+            background: #f1f8f4;
+            border-left-color: #4CAF50;
+        }
+        
+        .test-item.fail {
+            background: #fef1f0;
+            border-left-color: #f44336;
+        }
+        
+        .test-item.pending {
+            background: #fff3e0;
+            border-left-color: #ff9800;
+        }
+        
+        .test-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .test-detail {
+            font-size: 0.9rem;
+            color: #666;
+            margin-left: 10px;
+        }
+        
+        .summary {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+        
+        .summary h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .stat {
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .stat.passed {
+            background: #f1f8f4;
+            border: 2px solid #4CAF50;
+        }
+        
+        .stat.failed {
+            background: #fef1f0;
+            border: 2px solid #f44336;
+        }
+        
+        .stat.total {
+            background: #f3f4f6;
+            border: 2px solid #999;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .instructions {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        
+        .instructions h3 {
+            color: #1976D2;
+            margin-bottom: 10px;
+        }
+        
+        .instructions p {
+            color: #555;
+            margin: 5px 0;
+            font-size: 0.95rem;
+        }
+        
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎹 Comprehensive Keyboard Interaction Tests</h1>
+        
+        <div class="instructions">
+            <h3>How to Test Keyboard Interactions</h3>
+            <p><strong>Ctrl+Enter:</strong> In the input field, type some text with emojis and press Ctrl+Enter to clean it</p>
+            <p><strong>Escape:</strong> After any action, press Escape to clear the feedback message</p>
+            <p><strong>Ctrl+Shift+H:</strong> Press this combination to clear all history (you'll be asked to confirm)</p>
+            <p><strong>Tab:</strong> Press Tab to navigate through all interactive elements</p>
+        </div>
+        
+        <div class="test-section">
+            <h2>Keyboard Shortcut Tests</h2>
+            <div id="shortcut-tests"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Accessibility Tests</h2>
+            <div id="accessibility-tests"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Navigation Tests</h2>
+            <div id="navigation-tests"></div>
+        </div>
+        
+        <div class="summary">
+            <h2>Test Summary</h2>
+            <div class="summary-stats">
+                <div class="stat passed">
+                    <div class="stat-number" id="passed-count">0</div>
+                    <div class="stat-label">Passed</div>
+                </div>
+                <div class="stat failed">
+                    <div class="stat-number" id="failed-count">0</div>
+                    <div class="stat-label">Failed</div>
+                </div>
+                <div class="stat total">
+                    <div class="stat-number" id="total-count">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+            </div>
+            <div id="summary-message" style="font-size: 1.1rem; font-weight: 600; color: #333;"></div>
+        </div>
+    </div>
+
+    <!-- Include the main app -->
+    <script src="../src/app.js"></script>
+    
+    <script>
+        const TestSuite = {
+            tests: [],
+            passed: 0,
+            failed: 0,
+            
+            addTest(category, name, fn) {
+                this.tests.push({ category, name, fn });
+            },
+            
+            addResult(category, name, passed, detail) {
+                const container = document.getElementById(`${category}-tests`);
+                const item = document.createElement('div');
+                item.className = `test-item ${passed ? 'pass' : 'fail'}`;
+                
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'test-name';
+                nameDiv.textContent = (passed ? '✓ ' : '✗ ') + name;
+                item.appendChild(nameDiv);
+                
+                if (detail) {
+                    const detailDiv = document.createElement('div');
+                    detailDiv.className = 'test-detail';
+                    detailDiv.textContent = detail;
+                    item.appendChild(detailDiv);
+                }
+                
+                container.appendChild(item);
+            },
+            
+            updateSummary() {
+                const total = this.passed + this.failed;
+                document.getElementById('passed-count').textContent = this.passed;
+                document.getElementById('failed-count').textContent = this.failed;
+                document.getElementById('total-count').textContent = total;
+                
+                const message = document.getElementById('summary-message');
+                if (this.failed === 0 && total > 0) {
+                    message.textContent = '✓ All tests passed! Keyboard interactions are working correctly.';
+                    message.style.color = '#4CAF50';
+                } else if (this.failed > 0) {
+                    message.textContent = `✗ ${this.failed} test(s) failed. Please review the results above.`;
+                    message.style.color = '#f44336';
+                } else {
+                    message.textContent = 'Running tests...';
+                    message.style.color = '#ff9800';
+                }
+            },
+            
+            async run() {
+                console.log('Starting comprehensive keyboard interaction tests...\n');
+                
+                for (const test of this.tests) {
+                    try {
+                        await test.fn();
+                        this.passed++;
+                        this.addResult(test.category, test.name, true);
+                        console.log(`✓ ${test.name}`);
+                    } catch (error) {
+                        this.failed++;
+                        this.addResult(test.category, test.name, false, error.message);
+                        console.error(`✗ ${test.name}: ${error.message}`);
+                    }
+                    this.updateSummary();
+                }
+                
+                console.log(`\nTest run complete: ${this.passed} passed, ${this.failed} failed`);
+            }
+        };
+
+        // ============ Keyboard Shortcut Tests ============
+        
+        TestSuite.addTest('shortcut', 'Ctrl+Enter cleans text', async () => {
+            const input = document.getElementById('input');
+            const output = document.getElementById('output');
+            
+            if (!input || !output) throw new Error('DOM elements not found');
+            
+            input.value = 'Hello 😀 World';
+            output.textContent = '';
+            
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true
+            });
+            
+            input.dispatchEvent(event);
+            await new Promise(r => setTimeout(r, 200));
+            
+            if (output.textContent !== 'Hello  World') {
+                throw new Error(`Expected "Hello  World", got "${output.textContent}"`);
+            }
+        });
+        
+        TestSuite.addTest('shortcut', 'Escape clears feedback', async () => {
+            const feedback = document.getElementById('feedback');
+            if (!feedback) throw new Error('Feedback element not found');
+            
+            showFeedback('Test message', 'success');
+            if (!feedback.classList.contains('show')) {
+                throw new Error('Feedback should be visible');
+            }
+            
+            const event = new KeyboardEvent('keydown', {
+                key: 'Escape',
+                bubbles: true,
+                cancelable: true
+            });
+            
+            document.dispatchEvent(event);
+            await new Promise(r => setTimeout(r, 200));
+            
+            if (feedback.classList.contains('show')) {
+                throw new Error('Feedback should be hidden after Escape');
+            }
+        });
+        
+        TestSuite.addTest('shortcut', 'Ctrl+Shift+H clears history', async () => {
+            localStorage.clear();
+            saveHistory('Test entry');
+            
+            const originalConfirm = window.confirm;
+            window.confirm = () => true;
+            
+            const event = new KeyboardEvent('keydown', {
+                key: 'H',
+                ctrlKey: true,
+                shiftKey: true,
+                bubbles: true,
+                cancelable: true
+            });
+            
+            document.dispatchEvent(event);
+            window.confirm = originalConfirm;
+            
+            await new Promise(r => setTimeout(r, 200));
+            
+            const history = loadHistory();
+            if (history.length !== 0) {
+                throw new Error(`Expected empty history, got ${history.length} entries`);
+            }
+        });
+        
+        // ============ Accessibility Tests ============
+        
+        TestSuite.addTest('accessibility', 'Input has aria-label', async () => {
+            const input = document.getElementById('input');
+            if (!input) throw new Error('Input element not found');
+            
+            const label = input.getAttribute('aria-label');
+            if (!label) throw new Error('Input missing aria-label');
+        });
+        
+        TestSuite.addTest('accessibility', 'Clean button has aria-label', async () => {
+            const btn = document.getElementById('cleanBtn');
+            if (!btn) throw new Error('Clean button not found');
+            
+            const label = btn.getAttribute('aria-label');
+            if (!label) throw new Error('Button missing aria-label');
+        });
+        
+        TestSuite.addTest('accessibility', 'Copy button has aria-label', async () => {
+            const btn = document.getElementById('copyBtn');
+            if (!btn) throw new Error('Copy button not found');
+            
+            const label = btn.getAttribute('aria-label');
+            if (!label) throw new Error('Button missing aria-label');
+        });
+        
+        TestSuite.addTest('accessibility', 'Clear history button has aria-label', async () => {
+            const btn = document.getElementById('clearHistoryBtn');
+            if (!btn) throw new Error('Clear history button not found');
+            
+            const label = btn.getAttribute('aria-label');
+            if (!label) throw new Error('Button missing aria-label');
+        });
+        
+        TestSuite.addTest('accessibility', 'Buttons have title attributes', async () => {
+            const cleanBtn = document.getElementById('cleanBtn');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!cleanBtn || !clearBtn) throw new Error('Buttons not found');
+            
+            const cleanTitle = cleanBtn.getAttribute('title');
+            const clearTitle = clearBtn.getAttribute('title');
+            
+            if (!cleanTitle || !clearTitle) {
+                throw new Error('Buttons missing title attributes');
+            }
+        });
+        
+        // ============ Navigation Tests ============
+        
+        TestSuite.addTest('navigation', 'All elements are focusable', async () => {
+            const input = document.getElementById('input');
+            const cleanBtn = document.getElementById('cleanBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!input || !cleanBtn || !copyBtn || !clearBtn) {
+                throw new Error('Required elements not found');
+            }
+            
+            const elements = [input, cleanBtn, copyBtn, clearBtn];
+            for (const el of elements) {
+                if (el.tabIndex < -1) {
+                    throw new Error(`Element ${el.id} is not focusable`);
+                }
+            }
+        });
+        
+        TestSuite.addTest('navigation', 'All elements are visible', async () => {
+            const input = document.getElementById('input');
+            const cleanBtn = document.getElementById('cleanBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!input || !cleanBtn || !copyBtn || !clearBtn) {
+                throw new Error('Required elements not found');
+            }
+            
+            const elements = [input, cleanBtn, copyBtn, clearBtn];
+            for (const el of elements) {
+                if (el.offsetParent === null) {
+                    throw new Error(`Element ${el.id} is not visible`);
+                }
+            }
+        });
+        
+        TestSuite.addTest('navigation', 'Tab order is logical', async () => {
+            const input = document.getElementById('input');
+            const cleanBtn = document.getElementById('cleanBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+            
+            if (!input || !cleanBtn || !copyBtn || !clearBtn) {
+                throw new Error('Required elements not found');
+            }
+            
+            // All should be in tab order (tabIndex >= -1)
+            const elements = [input, cleanBtn, copyBtn, clearBtn];
+            for (const el of elements) {
+                if (el.tabIndex < -1) {
+                    throw new Error(`Element ${el.id} is not in tab order`);
+                }
+            }
+        });
+        
+        TestSuite.addTest('navigation', 'Output area is accessible', async () => {
+            const output = document.getElementById('output');
+            if (!output) throw new Error('Output element not found');
+            
+            const label = output.getAttribute('aria-label');
+            const live = output.getAttribute('aria-live');
+            
+            if (!label || !live) {
+                throw new Error('Output missing accessibility attributes');
+            }
+        });
+
+        // Run tests when page loads
+        window.addEventListener('load', () => {
+            TestSuite.run();
+        });
+    </script>
+</body>
+</html>
